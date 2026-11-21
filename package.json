@@ -1,7 +1,7 @@
 {
   "name": "rag-ops-console",
   "version": "0.1.0",
-  "description": "Online RAG Ops console with Chroma VectorDB and LangGraph 5 nodes — monitor retrieval quality with RAGAS and Sheets feedback loop in production.",
+  "description": "Sandbox console for watching retrieval quality in a RAG app, the online half of llm-eval-pipeline: Chroma, a 5-node LangGraph flow, RAGAS-style metrics and a Google Sheets feedback loop.",
   "license": "MIT",
   "homepage": "https://github.com/ianlyoo/rag-ops-console",
   "repository": {

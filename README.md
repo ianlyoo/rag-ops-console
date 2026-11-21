@@ -1,13 +1,14 @@
-# rag-ops-console
+<h1><a href="https://ianlyoo.github.io/rag-ops-console/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/banner.dark.webp"><img alt="rag-ops-console: a self-correcting RAG console that grades retrieval and rewrites the query when it misses, the online half of llm-eval-pipeline. LangGraph, Chroma, RAGAS-style metrics. Opens the project page." src="assets/readme/banner.light.webp" width="836"></picture></a></h1>
 
 [한국어](README.ko.md)
 
 [![CI](https://github.com/ianlyoo/rag-ops-console/actions/workflows/ci.yml/badge.svg)](https://github.com/ianlyoo/rag-ops-console/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Release: v0.1.0](https://img.shields.io/badge/Release-v0.1.0-blue.svg)](https://github.com/ianlyoo/rag-ops-console/releases/tag/v0.1.0)
-[![Pages](https://img.shields.io/badge/Pages-live-brightgreen.svg)](https://ianlyoo.github.io/rag-ops-console/)
 
-Online RAG Ops console with Chroma VectorDB and LangGraph 5 nodes — monitor retrieval quality with RAGAS and Sheets feedback loop in production.
+A sandbox console for watching retrieval quality in a RAG app, the online half of llm-eval-pipeline. It exists because a good-looking faithfulness score can hide a wrong retrieval.
+
+**[Project page](https://ianlyoo.github.io/rag-ops-console/)** · [MIT License](LICENSE) · [Release v0.1.0](https://github.com/ianlyoo/rag-ops-console/releases/tag/v0.1.0)
+
+<a href="https://ianlyoo.github.io/rag-ops-console/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/screen.dark.webp"><img alt="The LangGraph flow: retrieve, grade, generate, human review; if the documents are not relevant, rewrite the question once and retrieve again. Faithfulness can read 1.0 on a wrong document, so relevance is tracked separately." src="assets/readme/screen.light.webp" width="836"></picture></a>
 
 > Companion repos: online console here, offline eval at [llm-eval-pipeline](https://github.com/ianlyoo/llm-eval-pipeline) (synthetic-data/harness), packet generation at [signal-foundry](https://github.com/ianlyoo/signal-foundry).
 
