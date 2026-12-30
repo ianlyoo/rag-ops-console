@@ -1,128 +1,111 @@
-<h1><a href="https://ianlyoo.github.io/rag-ops-console/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/banner.dark.webp"><img alt="rag-ops-console: a self-correcting RAG console that grades retrieval and rewrites the query when it misses, the online half of llm-eval-pipeline. LangGraph, Chroma, RAGAS-style metrics. Opens the project page." src="assets/readme/banner.light.webp" width="836"></picture></a></h1>
+# rag-ops-console
 
-[한국어](README.ko.md)
+[한국어](README.ko.md) · [Experiment report](https://ianlyoo.github.io/rag-ops-console/) · [v0.2.0](https://github.com/ianlyoo/rag-ops-console/releases/tag/v0.2.0) · [CI](https://github.com/ianlyoo/rag-ops-console/actions/workflows/ci.yml)
 
-[![CI](https://github.com/ianlyoo/rag-ops-console/actions/workflows/ci.yml/badge.svg)](https://github.com/ianlyoo/rag-ops-console/actions/workflows/ci.yml)
+Trace a self-correcting RAG system in LangGraph. Each query keeps its ranked passages, sufficiency decisions, rewritten query and final answer. The [offline evaluator](https://github.com/ianlyoo/llm-eval-pipeline/tree/v0.2.0) pairs these traces by question ID.
 
-A sandbox console for watching retrieval quality in a RAG app, the online half of llm-eval-pipeline. It exists because a good-looking faithfulness score can hide a wrong retrieval.
+<!-- results -->
+**On two-hop questions, a second search raised F1 from 26.3% with grading alone to 40.1%. Reranking performed best at 50.8%, up from 42.7% with dense retrieval. The comparison covers 750 questions and 3,750 runs.**
 
-**[Project page](https://ianlyoo.github.io/rag-ops-console/)** · [MIT License](LICENSE) · [Release v0.1.0](https://github.com/ianlyoo/rag-ops-console/releases/tag/v0.1.0)
+All models ran locally. Qwen3.5-4B Q4_K_M graded retrieval, rewrote queries and answered questions. The pipeline used all-MiniLM-L6-v2 for embeddings, ms-marco-MiniLM-L6-v2 for reranking and Gemma 3 4B IT for judging answer support.
 
-<a href="https://ianlyoo.github.io/rag-ops-console/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/screen.dark.webp"><img alt="The LangGraph flow: retrieve, grade, generate, human review; if the documents are not relevant, rewrite the question once and retrieve again. Faithfulness can read 1.0 on a wrong document, so relevance is tracked separately." src="assets/readme/screen.light.webp" width="836"></picture></a>
+![Recall, F1 and correct abstention by configuration](docs/quality.svg)
 
-> Companion repos: online console here, offline eval at [llm-eval-pipeline](https://github.com/ianlyoo/llm-eval-pipeline) (synthetic-data/harness), packet generation at [signal-foundry](https://github.com/ianlyoo/signal-foundry).
+Dense (baseline) retrieves two passages. Grade checks whether they suffice. Rewrite tries a second search after a failed check. Hybrid combines BM25 and dense ranks. Rerank applies a cross-encoder to the top five dense hits.
 
-## Quick start — rag and vectordb with Chroma and LangGraph
+From Dense to Grade to Rewrite, correct abstention rose from 72.0% to 97.3% and stayed at 97.3%. Wrong abstentions went 69 → 255 → 223. Rewriting recovered some of the lost answer F1 (73.7% → 39.7% → 45.8%).
 
-Install from tarball (version-pinned):
+| System | Recall@2 | MRR@2 | EM | F1 | Abstention | Faithfulness |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Dense | 86.1% | 93.2% | 66.2% | 73.7% | 72.0% | 86.9% |
+| Grade | 86.1% | 93.2% | 35.6% | 39.7% | 97.3% | 96.1% |
+| Rewrite | 88.9% | 92.7% | 40.9% | 45.8% | 97.3% | 95.7% |
+| Hybrid | 88.1% | 94.8% | 67.6% | 75.7% | 73.3% | 87.1% |
+| Rerank | 88.8% | 96.6% | 67.6% | 76.2% | 71.3% | 85.3% |
+
+150 questions per mode. Recall, MRR, EM and F1 use 450 answerable cases. Abstention uses 300 negatives. Faithfulness is the share of attempted answers the judge supported. [Judge validation](https://github.com/ianlyoo/llm-eval-pipeline/blob/v0.2.0/docs/reproducibility.md#judge-validation)
+
+### When retrieval and answer support diverge
+
+Grading reduced the share of rejected answers when retrieval found all the evidence, but it also answered fewer questions. Among answers with all gold passages, the judge rejected 19/338 answers for Dense, 7/187 for Grade and 9/215 for Rewrite. With no gold passage retrieved, it still supported 2/6 Dense answers.
+
+| System | Answered | No gold · supported | Partial gold · supported | All gold · rejected |
+| --- | ---: | ---: | ---: | ---: |
+| Dense | 381 | 2/6 | 24/37 | 19/338 |
+| Grade | 195 | — | 7/8 | 7/187 |
+| Rewrite | 227 | — | 11/12 | 9/215 |
+| Hybrid | 394 | 4/8 | 22/37 | 23/349 |
+| Rerank | 398 | 2/6 | 20/38 | 27/354 |
+
+Each fraction counts the named verdict among answers with that level of gold coverage. Only answerable questions are included. A dash means no answers in that group.
+
+[Inspect the California and airport cases](https://github.com/ianlyoo/llm-eval-pipeline/blob/v0.2.0/docs/reproducibility.md#inspect-a-disagreement)
+
+### Outcomes by question
+
+| Outcome | Dense | Grade | Rewrite | Hybrid | Rerank |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Correct | 514 | 452 | 476 | 524 | 518 |
+| Wrong abstention | 69 | 255 | 223 | 56 | 52 |
+| False answer | 84 | 8 | 8 | 80 | 86 |
+| Distractor | 7 | 0 | 0 | 10 | 11 |
+| Retrieval miss | 17 | 3 | 6 | 15 | 14 |
+| Unsupported | 5 | 2 | 3 | 4 | 8 |
+| Other mismatch | 54 | 30 | 34 | 61 | 61 |
+
+![Gains and losses relative to dense retrieval](docs/paired.svg)
+
+### Latency and calls per query
+
+| System | Answered | Supported | p50 ms | p95 ms | LLM calls | Embeddings | Reranks |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Dense | 465 | 404 | 407 | 683 | 1.00 | 1.00 | 0.00 |
+| Grade | 203 | 195 | 401 | 948 | 1.27 | 1.00 | 0.00 |
+| Rewrite | 235 | 225 | 1129 | 1849 | 2.77 | 1.73 | 0.00 |
+| Hybrid | 474 | 413 | 411 | 704 | 1.00 | 1.00 | 0.00 |
+| Rerank | 484 | 413 | 456 | 784 | 1.00 | 1.00 | 1.00 |
+
+Measured on Apple M6, 32 GB, llama.cpp with Metal. Calls are means per query. Timings exclude indexing and post-run judging.
+
+With greedy decoding, every answer and final ranking matched across 3,750 pairs for seeds 42 and 43. F1 was identical for every configuration.
+<!-- /results -->
+
+## Inspect decisions without running a model
+
+Use Python 3.12 and the paired release. The trace viewer uses only the standard library.
 
 ```bash
-gh release download v0.1.0 --pattern "*.tgz" --repo ianlyoo/rag-ops-console
-npm install ./rag-ops-console-*.tgz
-```
-
-From source with bun (frozen lockfile):
-
-```bash
-git clone https://github.com/ianlyoo/rag-ops-console.git
+git clone --branch v0.2.0 https://github.com/ianlyoo/rag-ops-console.git
+git clone --branch v0.2.0 https://github.com/ianlyoo/llm-eval-pipeline.git
 cd rag-ops-console
-bun install --frozen-lockfile
-bun run build
+python3.12 -m monitor.dashboard ../llm-eval-pipeline/results/run.jsonl --changed --limit 3
 ```
 
-Python environment (primary runtime):
+## Run a question
+
+Put [llama-server](https://github.com/ggml-org/llama.cpp/tree/8642541b2) on PATH. The models download on first use.
 
 ```bash
-python -m venv .venv
-# Windows alternative: .venv\Scripts\activate
-pip install -r requirements.txt
-pytest -q
-ruff check .
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt -r ../llm-eval-pipeline/requirements.txt
+export PYTHONPATH="$PWD/../llm-eval-pipeline"
+python -m eval.dataset
+python -m graph.run --config rewrite
+python -m eval.verify --console . --data .cache/data
 ```
 
-Run VectorDB ingest and console:
+Use `--id` to replay a particular case or `--input case.json` for your own question and candidate passages. [Reproduction guide](docs/reproducibility.md) · [Raw traces](https://github.com/ianlyoo/llm-eval-pipeline/blob/v0.2.0/results/run.jsonl)
 
-```bash
-python -c "from rag.vector_store import ingest; print(ingest(reset=False))"
-python -m graph.run --query "환불 정책" --log out/ops_rag.log
-python -m eval.ragas_eval --output out/ragas_result.json
-```
+## How the graph routes a query
 
-## Use cases for ragas and llm-judge with observability and feedback-loop
+- **Baseline** retrieves two passages and generates a short answer or abstains.
+- **Grade** asks whether the passages support an answer. A negative grade ends the run with an abstention.
+- **Rewrite** gives a negative grade one more search. The next grade and answer use the original question.
+- **Hybrid** combines dense and BM25 ranks. **Rerank** scores the first five dense hits with a cross-encoder. Both use the baseline answer node.
 
-- **RAG retrieval quality** — Chroma vectordb search and rerank exposed via `rag/vector_store.py`; deterministic token-overlap scoring provides CI baseline without credentials.
-- **LLM Judge and ragas** — `eval/ragas_eval.py` runs deterministic metrics by default; optional `ragas.evaluate()` path activates when credentials are present, logged as `ragas_library_attempt`.
-- **Observability** — LangGraph node traces (retrieve → grade → rewrite → generate → human review) and ragas metrics aggregated per run, visible in `docs/report.html`.
-- **Feedback-loop to Sheets** — `monitor/feedback_classifier.py` classifies customer feedback (positive/bug/improvement) and `monitor/feedback_to_sheet.py` loads to Google Sheets and curates Top-5 questions.
-- **Developer-tools and typescript** — local dashboard `monitor/dashboard.py` and report HTML operate offline; the repo boundary avoids duplicating offline synthetic-data code from `llm-eval-pipeline`.
-- **추천질문 생성** — RAGAS 기반 추천질문 품질 평가
+[Graph](graph/nodes.py) · [Retrieval](rag/vector_store.py) · [Trace viewer](monitor/dashboard.py) · [Feedback classification](monitor/feedback_classifier.py)
 
-## Architecture: langgraph and vectordb pipeline with google-sheets
+## Data and attribution
 
-> `docs → vectordb → langgraph → ragas → feedback-loop → google-sheets`
-
-```mermaid
-flowchart LR
-    A[docs] --> B[vectordb<br/>Chroma]
-    B --> C[langgraph<br/>retrieve→grade→rewrite→generate→human review]
-    C --> D[ragas<br/>eval/ragas_eval.py]
-    D --> E[feedback_classifier]
-    E --> F[google-sheets<br/>feedback_to_sheet.py]
-    F --> G[Top-5 curation]
-```
-
-| Stage | Module | Role |
-|---|---|---|
-| vectordb (chroma) | `rag/vector_store.py` | Persistent embedding, search, rerank |
-| langgraph | `graph/nodes.py`, `graph/state.py` | 5-node conditional routing, human review gate |
-| ragas (deterministic) | `eval/ragas_eval.py` | context precision/recall/faithfulness via token overlap |
-| observability | `graph/run.py`, `out/ops_rag.log` | Latency and grade tracing |
-| feedback-loop | `monitor/feedback_classifier.py` | Classification + root-cause |
-| google-sheets | `monitor/feedback_to_sheet.py` | `gspread` load + Top-5 curation |
-
-Offline synthetic-data stays in `llm-eval-pipeline`; this repo consumes it as data contract without copying `eval/` logic.
-
-## Benchmark: ragas and llm-judge evaluation in measured workloads
-
-Measured Deterministic metrics (token overlap, 50 samples, no `answer_relevancy`):
-
-- `context precision 0.42`
-- `context recall 0.627`
-- `faithfulness 0.9953`
-
-Source: `out/ragas_result.json` via `python -m eval.ragas_eval`. LLM-backed `ragas.evaluate()` comparison requires credentials and is not part of committed aggregate.
-
-Limitations adjacent to benchmark: token-overlap proxy not LLM evaluator, one run per condition, 50 samples, answer relevancy not implemented, optional LLM-backed ragas requires credentials, retrieval faithfulness can be 1.0 on wrong document — pipeline tracks relevance separately, policy may change, no billing.
-
-See `docs/evaluation_failure_analysis.md` for the grounding vs relevance failure study.
-
-## Project structure
-
-```
-rag-ops-console/
-├── rag/                        # Chroma vectordb
-│   └── vector_store.py
-├── graph/                      # LangGraph (state, nodes, run)
-├── eval/                       # ragas_eval (deterministic + optional ragas)
-├── monitor/                    # feedback_classifier, feedback_to_sheet, dashboard
-├── docs/                       # Pages, report.html, architecture.mmd
-├── data/                       # sample docs/feedback (large originals gitignored)
-├── tests/
-├── .github/workflows/ci.yml
-└── requirements.txt
-```
-
-## Reproducibility
-
-```bash
-python -c "from rag.vector_store import ingest; print(ingest(reset=False))"
-python -m eval.ragas_eval --output out/ragas_result.json
-python -m monitor.feedback_classifier --input monitor/data/feedback_sample.csv --output out/classified_sample.csv
-python -m monitor.feedback_to_sheet
-```
-
-Report: `docs/report.html` — Deterministic Before→After, feedback chart, LangGraph trace.
-
-## License
-
-MIT — see [LICENSE](LICENSE).
+Rajpurkar, Jia and Liang, [SQuAD 2.0](https://rajpurkar.github.io/SQuAD-explorer/) and Yang et al., [HotpotQA](https://hotpotqa.github.io/) use passages by Wikipedia contributors. The selection, regrouped contexts and derived data are shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The [manifest](https://github.com/ianlyoo/llm-eval-pipeline/blob/v0.2.0/data/manifest.json) pins revisions and question IDs. Code is [MIT](LICENSE).

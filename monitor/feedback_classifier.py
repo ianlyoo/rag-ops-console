@@ -231,9 +231,7 @@ def classify_feedback(
 
     # review_status: 긍정이면 auto_resolved, 부정+심각이면 needs_human_review
     # LangGraph human_review 큐 연동: needs_human_review -> graph.nodes human_review needs_review
-    review_status = (
-        "auto_resolved" if failure_category == "긍정" else "needs_human_review"
-    )
+    review_status = "auto_resolved" if failure_category == "긍정" else "needs_human_review"
 
     return {
         "sentiment": sentiment,

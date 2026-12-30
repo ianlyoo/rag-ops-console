@@ -2,25 +2,18 @@
   "@context": "https://doi.org/10.5063/schema/codemeta-2.0",
   "@type": "SoftwareSourceCode",
   "name": "rag-ops-console",
-  "version": "0.1.0",
-  "description": "Sandbox console for watching retrieval quality in a RAG app, the online half of llm-eval-pipeline: Chroma, a 5-node LangGraph flow, RAGAS-style metrics and a Google Sheets feedback loop.",
+  "version": "0.2.0",
+  "description": "LangGraph RAG console with retrieval grading, query rewriting, hybrid search and cross-encoder reranking.",
   "license": "https://spdx.org/licenses/MIT",
   "codeRepository": "https://github.com/ianlyoo/rag-ops-console",
   "url": "https://ianlyoo.github.io/rag-ops-console/",
   "homepage": "https://github.com/ianlyoo/rag-ops-console",
   "keywords": [
-    "chroma",
-    "developer-tools",
-    "feedback-loop",
-    "google-sheets",
-    "langgraph",
-    "llm-judge",
-    "observability",
     "rag",
-    "rag-ops",
-    "ragas",
-    "typescript",
-    "vectordb"
+    "langgraph",
+    "hybrid-search",
+    "reranking",
+    "feedback-loop"
   ],
   "author": [
     {

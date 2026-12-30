@@ -1,35 +1,14 @@
-"""monitor.feedback_to_sheet — Google Sheets 적재 + 추천 질문 큐레이션.
-
-- 적재: `gspread`로 Sheets에 행 단위 append (query, response, failure_category, root_cause 등)
-- 큐레이션: 부정/버그/개선 피드백 빈도 집계 → Top-5 추천 질문 추출 (키워드 클러스터링)
-- 운영: 고객 피드백 루프를 Sheets에서 모니터링하고 추천 질문을 선제안 콘텐츠로 운영
-- gspread 호출 코드 포함하되 API 키 없으면 CSV 모킹 폴백 (out/sheets_mock.csv)
-- classifier 연동: monitor.feedback_classifier 분류 결과를 Sheets 스키마로 변환
-
-gspread 경로는 코드에 필수 — 실제 호출을 포함한다.
-"""
-
-from __future__ import annotations
+"""Classify feedback locally, with optional Google Sheets export."""
 
 import argparse
-import contextlib
 import csv
-import io
 import os
 import re
-import sys
 from collections import Counter
 from pathlib import Path
 from typing import Any
 
-if hasattr(sys.stdout, "reconfigure"):
-    with contextlib.suppress(Exception):
-        sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[attr-defined]
-if hasattr(sys.stderr, "reconfigure"):
-    with contextlib.suppress(Exception):
-        sys.stderr.reconfigure(encoding="utf-8")  # type: ignore[attr-defined]
-
-MOCK_CSV_PATH = Path(__file__).resolve().parents[1] / "out" / "sheets_mock.csv"
+CSV_PATH = Path(__file__).resolve().parents[1] / "out" / "feedback.csv"
 CSV_HEADERS = ["query", "response", "failure_category", "root_cause", "review_status", "citations"]
 DEFAULT_FEEDBACK_CSV = Path(__file__).resolve().parents[1] / "monitor" / "data" / "feedback_sample.csv"
 DEFAULT_LOG_PATH = Path(__file__).resolve().parents[1] / "out" / "feedback_to_sheet.log"
@@ -54,95 +33,28 @@ _DOMAIN_KEYWORDS = [
 ]
 
 
-def _try_gspread_append(rows: list[dict], sheet_url: str | None = None) -> int | None:
-    """gspread 실제 호출 — 성공 시 적재 행 수 반환, 실패 시 None."""
-    try:
-        import gspread  # type: ignore[import-untyped]
-        from google.oauth2.service_account import Credentials  # type: ignore[import-untyped]
-
-        creds_path = os.environ.get("GOOGLE_APPLICATION_CREDENTIALS", "").strip()
-        sheet_url = sheet_url or os.environ.get("GOOGLE_SHEETS_URL", "").strip()
-
-        if not creds_path or not sheet_url:
-            print("[feedback_to_sheet] gspread: no credentials/sheet_url -> CSV fallback")
-            return None
-
-        scopes = ["https://www.googleapis.com/auth/spreadsheets"]
-        creds = Credentials.from_service_account_file(creds_path, scopes=scopes)
-        client = gspread.authorize(creds)
-
-        sheet_id = sheet_url.split("/d/")[1].split("/")[0] if "/d/" in sheet_url else sheet_url
-        sheet = client.open_by_key(sheet_id).sheet1
-
-        existing_headers = sheet.row_values(1) if sheet.row_count > 0 else []
-        if (not existing_headers or existing_headers != CSV_HEADERS) and sheet.row_count == 0:
-            sheet.append_row(CSV_HEADERS)
-
-        appended = 0
-        for row in rows:
-            values = [str(row.get(h, "")) for h in CSV_HEADERS]
-            sheet.append_row(values)
-            appended += 1
-
-        print(f"[feedback_to_sheet] gspread: appended {appended} rows to {sheet_id}")
-        return appended
-
-    except ImportError as e:
-        print(f"[feedback_to_sheet] gspread not installed: {e}")
-        return None
-    except Exception as e:
-        print(f"[feedback_to_sheet] gspread failed ({e}) -> CSV fallback")
-        return None
-
-
-def _csv_mock_append(rows: list[dict], csv_path: Path | None = None) -> int:
-    """CSV 모킹 폴백 — out/sheets_mock.csv에 append."""
-    path = Path(csv_path) if csv_path else MOCK_CSV_PATH
-    path.parent.mkdir(parents=True, exist_ok=True)
-
-    file_exists = path.is_file() and path.stat().st_size > 0
-    need_header = True
-    if file_exists:
-        try:
-            with open(path, encoding="utf-8", newline="") as f:
-                reader = csv.reader(f)
-                header = next(reader, None)
-                if header == CSV_HEADERS:
-                    need_header = False
-        except Exception:
-            need_header = True
-
-    with open(path, "a", encoding="utf-8", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=CSV_HEADERS)
-        if need_header:
-            writer.writeheader()
-        for row in rows:
-            out_row: dict[str, Any] = {}
-            for h in CSV_HEADERS:
-                val = row.get(h, "")
-                if isinstance(val, list):
-                    val = ";".join(str(v) for v in val)
-                out_row[h] = val
-            writer.writerow(out_row)
-
-    print(f"[feedback_to_sheet] CSV mock: appended {len(rows)} rows -> {path}")
-    return len(rows)
-
-
 def append_to_sheet(
-    rows: list[dict],
-    sheet_url: str | None = None,
-    csv_path: str | Path | None = None,
+    rows: list[dict], sheet_url: str | None = None, csv_path: str | Path | None = None, *, reset: bool = False
 ) -> int:
-    """분류된 피드백 행을 Google Sheets에 적재."""
-    if not rows:
-        return 0
-    gspread_result = _try_gspread_append(rows, sheet_url=sheet_url)
-    if gspread_result is not None:
-        with contextlib.suppress(Exception):
-            _csv_mock_append(rows, csv_path=Path(csv_path) if csv_path else None)
-        return gspread_result
-    return _csv_mock_append(rows, csv_path=Path(csv_path) if csv_path else None)
+    """Write the CSV first. Opt in to remote delivery by passing a sheet URL."""
+    path = Path(csv_path) if csv_path else CSV_PATH
+    path.parent.mkdir(parents=True, exist_ok=True)
+    values = [[str(row.get(k, "")) for k in CSV_HEADERS] for row in rows]
+    with path.open("w" if reset else "a", encoding="utf-8", newline="") as f:
+        writer = csv.writer(f)
+        if f.tell() == 0:
+            writer.writerow(CSV_HEADERS)
+        writer.writerows(values)
+    if sheet_url and rows:
+        import gspread
+
+        sheet = (
+            gspread.service_account(filename=os.environ["GOOGLE_APPLICATION_CREDENTIALS"]).open_by_url(sheet_url).sheet1
+        )
+        if not sheet.row_values(1):
+            sheet.append_row(CSV_HEADERS)
+        sheet.append_rows(values)
+    return len(values)
 
 
 def _extract_domain_keyword(query: str) -> str:
@@ -246,6 +158,7 @@ def curate_top_questions(rows: list[dict], top_k: int = 5) -> list[dict]:
 # Classifier 연동
 # ---------------------------------------------------------------------------
 
+
 def to_sheet_rows(classified_rows: list[dict]) -> list[dict]:
     """classifier 출력(classified_rows)을 Sheets 스키마(CSV_HEADERS)로 변환."""
     sheet_rows: list[dict] = []
@@ -268,116 +181,21 @@ def run_pipeline(
     csv_path: str | Path | None = None,
     log_path: str | Path | None = None,
     reset_csv: bool = True,
+    sheet_url: str | None = None,
 ) -> dict[str, Any]:
-    """전체 파이프라인: 분류 → Sheets 적재 → 추천질문 큐레이션 → 로그 기록.
-
-    Args:
-        input_csv: 피드백 입력 CSV (default: monitor/data/feedback_sample.csv).
-        csv_path: Sheets 모킹 CSV 경로 (default: out/sheets_mock.csv).
-        log_path: 로그 파일 경로 (default: out/feedback_to_sheet.log).
-        reset_csv: True이면 기존 sheets_mock.csv를 초기화 후 30행 재작성.
-
-    Returns:
-        파이프라인 결과 dict (classified, sheet_rows, recommended, stats).
-    """
     from monitor.feedback_classifier import classify_file
 
-    in_csv = Path(input_csv) if input_csv else DEFAULT_FEEDBACK_CSV
-    out_csv = Path(csv_path) if csv_path else MOCK_CSV_PATH
-    out_log = Path(log_path) if log_path else DEFAULT_LOG_PATH
-
-    # 로그 캡처 버퍼
-    buffer = io.StringIO()
-    old_stdout = sys.stdout
-
-    class TeeStdout:
-        def __init__(self, *streams: Any) -> None:
-            self.streams = streams
-
-        def write(self, data: str) -> int:
-            for s in self.streams:
-                s.write(data)
-            return len(data)
-
-        def flush(self) -> None:
-            for s in self.streams:
-                s.flush()
-
-    sys.stdout = TeeStdout(old_stdout, buffer)  # type: ignore[assignment]
-
-    try:
-        print(f"[feedback_to_sheet] pipeline start — input={in_csv}")
-        classified, stats = classify_file(in_csv)
-        print(f"[feedback_to_sheet] classified {len(classified)} rows")
-        print(f"[feedback_to_sheet] stats: {stats}")
-
-        # 분류 없이 raw dump면 FAIL — 반드시 classifier 거침
-        if stats["total"] < 30:
-            print(f"[feedback_to_sheet] WARNING: classified only {stats['total']} (expected 30)")
-
-        sheet_rows = to_sheet_rows(classified)
-        print(f"[feedback_to_sheet] prepared {len(sheet_rows)} sheet rows (failure_category/root_cause/review_status)")
-
-        # CSV 초기화 (운영 깊이: 30행 정확히 적재)
-        if reset_csv and out_csv.is_file():
-            try:
-                out_csv.unlink()
-                print(f"[feedback_to_sheet] reset existing CSV: {out_csv}")
-            except Exception as e:
-                print(f"[feedback_to_sheet] reset failed: {e}")
-
-        n = append_to_sheet(sheet_rows, csv_path=out_csv)
-        print(f"[feedback_to_sheet] appended {n} rows -> {out_csv}")
-
-        # 검증: CSV 실제 행 수 확인
-        try:
-            with open(out_csv, encoding="utf-8", newline="") as f:
-                reader = csv.DictReader(f)
-                rows_in_csv = list(reader)
-            print(f"[feedback_to_sheet] verified CSV rows: {len(rows_in_csv)} (header excluded)")
-            if len(rows_in_csv) != len(classified):
-                print(
-                    "[feedback_to_sheet] WARNING: CSV row count mismatch! "
-                    f"classified={len(classified)} csv={len(rows_in_csv)}"
-                )
-        except Exception as e:
-            print(f"[feedback_to_sheet] CSV verify failed: {e}")
-
-        # 추천 질문 Top-5 큐레이션
-        recommended = curate_top_questions(classified, top_k=5)
-        print(f"[feedback_to_sheet] curated top-{len(recommended)} recommended questions:")
-        for i, rec in enumerate(recommended, start=1):
-            kw = rec.get("keyword", "")
-            print(f"  {i}. [{rec.get('category','')}/{kw}] Q='{rec['question']}' freq={rec['frequency']}")
-
-        if len(recommended) < 5:
-            print(f"[feedback_to_sheet] WARNING: only {len(recommended)} recommended (expected 5)")
-        else:
-            print("[feedback_to_sheet] recommendation 5개 추출 완료 — OK")
-
-        captured = buffer.getvalue()
-
-    finally:
-        sys.stdout = old_stdout  # type: ignore[assignment]
-        captured = buffer.getvalue()
-
-    # 로그 파일 저장 — repo out/ + portfolio/out 복사
+    out_csv = Path(csv_path or CSV_PATH)
+    out_log = Path(log_path or DEFAULT_LOG_PATH)
+    classified, stats = classify_file(Path(input_csv or DEFAULT_FEEDBACK_CSV))
+    sheet_rows = to_sheet_rows(classified)
+    append_to_sheet(sheet_rows, sheet_url, out_csv, reset=reset_csv)
+    recommended = curate_top_questions(classified, top_k=5)
     out_log.parent.mkdir(parents=True, exist_ok=True)
-    out_log.write_text(captured, encoding="utf-8")
-    print(f"[feedback_to_sheet] log -> {out_log}")
-
-    for cand in [
-        Path(r"C:\Users\torch\Documents\code\portfolio\out\feedback_to_sheet.log"),
-        Path(__file__).resolve().parents[1].parent.parent / "portfolio" / "out" / "feedback_to_sheet.log",
-    ]:
-        try:
-            cand.parent.mkdir(parents=True, exist_ok=True)
-            cand.write_text(captured, encoding="utf-8")
-            print(f"[feedback_to_sheet] log copy -> {cand}")
-            break
-        except Exception:
-            continue
-
+    out_log.write_text(
+        f"classified {len(classified)} rows\n" + "\n".join(item["question"] for item in recommended), encoding="utf-8"
+    )
+    print(out_log.read_text(encoding="utf-8"))
     return {
         "classified": classified,
         "sheet_rows": sheet_rows,
@@ -391,9 +209,10 @@ def run_pipeline(
 def main() -> None:
     parser = argparse.ArgumentParser(description="피드백 분류 → Sheets 적재 → 추천 질문 큐레이션")
     parser.add_argument("--input", type=str, default=str(DEFAULT_FEEDBACK_CSV), help="피드백 입력 CSV")
-    parser.add_argument("--csv", type=str, default=str(MOCK_CSV_PATH), help="Sheets 모킹 CSV 경로")
+    parser.add_argument("--csv", type=str, default=str(CSV_PATH), help="CSV 경로")
     parser.add_argument("--log", type=str, default=str(DEFAULT_LOG_PATH), help="로그 파일 경로")
     parser.add_argument("--no-reset", action="store_true", help="기존 CSV 초기화 안 함 (append 모드)")
+    parser.add_argument("--sheet-url", help="Also export rows to this Google Sheet")
     args = parser.parse_args()
 
     run_pipeline(
@@ -401,6 +220,7 @@ def main() -> None:
         csv_path=args.csv,
         log_path=args.log,
         reset_csv=not args.no_reset,
+        sheet_url=args.sheet_url,
     )
 
 

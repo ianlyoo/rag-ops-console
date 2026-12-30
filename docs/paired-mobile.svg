@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 424" role="img" aria-label="Questions gained and lost vs dense retrieval">
+<title>Questions gained and lost vs dense retrieval</title>
+<rect width="100%" height="100%" fill="#f7f9fc"/>
+<g font-family="system-ui,sans-serif" font-size="17" fill="#0f223b">
+<text x="18" y="32" font-weight="700" fill="#006651">Gained</text>
+<text x="18" y="65" font-weight="600">Dense</text>
+<rect x="110" y="53" width="181" height="12" fill="#dce4ee"/>
+<rect x="110" y="53" width="0.00" height="12" fill="#006651"/>
+<text x="364" y="65" text-anchor="end">0</text>
+<text x="18" y="96" font-weight="600">Grade</text>
+<rect x="110" y="84" width="181" height="12" fill="#dce4ee"/>
+<rect x="110" y="84" width="99.68" height="12" fill="#006651"/>
+<text x="364" y="96" text-anchor="end">76</text>
+<text x="18" y="127" font-weight="600">Rewrite</text>
+<rect x="110" y="115" width="181" height="12" fill="#dce4ee"/>
+<rect x="110" y="115" width="118.04" height="12" fill="#006651"/>
+<text x="364" y="127" text-anchor="end">90</text>
+<text x="18" y="158" font-weight="600">Hybrid</text>
+<rect x="110" y="146" width="181" height="12" fill="#dce4ee"/>
+<rect x="110" y="146" width="35.41" height="12" fill="#006651"/>
+<text x="364" y="158" text-anchor="end">27</text>
+<text x="18" y="189" font-weight="600">Rerank</text>
+<rect x="110" y="177" width="181" height="12" fill="#dce4ee"/>
+<rect x="110" y="177" width="34.10" height="12" fill="#006651"/>
+<text x="364" y="189" text-anchor="end">26</text>
+<text x="18" y="244" font-weight="700" fill="#a73a26">Lost</text>
+<text x="18" y="277" font-weight="600">Dense</text>
+<rect x="110" y="265" width="181" height="12" fill="#dce4ee"/>
+<rect x="110" y="265" width="0.00" height="12" fill="#a73a26"/>
+<text x="364" y="277" text-anchor="end">0</text>
+<text x="18" y="308" font-weight="600">Grade</text>
+<rect x="110" y="296" width="181" height="12" fill="#dce4ee"/>
+<rect x="110" y="296" width="181.00" height="12" fill="#a73a26"/>
+<text x="364" y="308" text-anchor="end">138</text>
+<text x="18" y="339" font-weight="600">Rewrite</text>
+<rect x="110" y="327" width="181" height="12" fill="#dce4ee"/>
+<rect x="110" y="327" width="167.88" height="12" fill="#a73a26"/>
+<text x="364" y="339" text-anchor="end">128</text>
+<text x="18" y="370" font-weight="600">Hybrid</text>
+<rect x="110" y="358" width="181" height="12" fill="#dce4ee"/>
+<rect x="110" y="358" width="22.30" height="12" fill="#a73a26"/>
+<text x="364" y="370" text-anchor="end">17</text>
+<text x="18" y="401" font-weight="600">Rerank</text>
+<rect x="110" y="389" width="181" height="12" fill="#dce4ee"/>
+<rect x="110" y="389" width="28.86" height="12" fill="#a73a26"/>
+<text x="364" y="401" text-anchor="end">22</text>
+</g></svg>

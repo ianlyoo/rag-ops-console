@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 272" role="img" aria-label="Quality by retrieval and correction strategy">
+<title>Quality by retrieval and correction strategy</title>
+<rect width="100%" height="100%" fill="#f7f9fc"/>
+<g font-family="system-ui,sans-serif" font-size="17" fill="#0f223b">
+<text x="129.0" y="32" font-weight="700" fill="#1559ba">Recall@2</text>
+<text x="18" y="75" font-weight="600">Dense</text>
+<rect x="129.0" y="63" width="143.0" height="12" fill="#dce4ee"/>
+<rect x="129.0" y="63" width="123.14" height="12" fill="#1559ba"/>
+<text x="345.0" y="75" text-anchor="end">86.1%</text>
+<text x="18" y="117" font-weight="600">Grade</text>
+<rect x="129.0" y="105" width="143.0" height="12" fill="#dce4ee"/>
+<rect x="129.0" y="105" width="123.14" height="12" fill="#1559ba"/>
+<text x="345.0" y="117" text-anchor="end">86.1%</text>
+<text x="18" y="159" font-weight="600">Rewrite</text>
+<rect x="129.0" y="147" width="143.0" height="12" fill="#dce4ee"/>
+<rect x="129.0" y="147" width="127.11" height="12" fill="#1559ba"/>
+<text x="345.0" y="159" text-anchor="end">88.9%</text>
+<text x="18" y="201" font-weight="600">Hybrid</text>
+<rect x="129.0" y="189" width="143.0" height="12" fill="#dce4ee"/>
+<rect x="129.0" y="189" width="126.00" height="12" fill="#1559ba"/>
+<text x="345.0" y="201" text-anchor="end">88.1%</text>
+<text x="18" y="243" font-weight="600">Rerank</text>
+<rect x="129.0" y="231" width="143.0" height="12" fill="#dce4ee"/>
+<rect x="129.0" y="231" width="126.95" height="12" fill="#1559ba"/>
+<text x="345.0" y="243" text-anchor="end">88.8%</text>
+<text x="367.0" y="32" font-weight="700" fill="#007365">Answer F1</text>
+<rect x="367.0" y="63" width="143.0" height="12" fill="#dce4ee"/>
+<rect x="367.0" y="63" width="105.33" height="12" fill="#007365"/>
+<text x="583.0" y="75" text-anchor="end">73.7%</text>
+<rect x="367.0" y="105" width="143.0" height="12" fill="#dce4ee"/>
+<rect x="367.0" y="105" width="56.74" height="12" fill="#007365"/>
+<text x="583.0" y="117" text-anchor="end">39.7%</text>
+<rect x="367.0" y="147" width="143.0" height="12" fill="#dce4ee"/>
+<rect x="367.0" y="147" width="65.50" height="12" fill="#007365"/>
+<text x="583.0" y="159" text-anchor="end">45.8%</text>
+<rect x="367.0" y="189" width="143.0" height="12" fill="#dce4ee"/>
+<rect x="367.0" y="189" width="108.27" height="12" fill="#007365"/>
+<text x="583.0" y="201" text-anchor="end">75.7%</text>
+<rect x="367.0" y="231" width="143.0" height="12" fill="#dce4ee"/>
+<rect x="367.0" y="231" width="108.91" height="12" fill="#007365"/>
+<text x="583.0" y="243" text-anchor="end">76.2%</text>
+<text x="605.0" y="32" font-weight="700" fill="#824207">Abstention</text>
+<rect x="605.0" y="63" width="143.0" height="12" fill="#dce4ee"/>
+<rect x="605.0" y="63" width="102.96" height="12" fill="#824207"/>
+<text x="821.0" y="75" text-anchor="end">72.0%</text>
+<rect x="605.0" y="105" width="143.0" height="12" fill="#dce4ee"/>
+<rect x="605.0" y="105" width="139.19" height="12" fill="#824207"/>
+<text x="821.0" y="117" text-anchor="end">97.3%</text>
+<rect x="605.0" y="147" width="143.0" height="12" fill="#dce4ee"/>
+<rect x="605.0" y="147" width="139.19" height="12" fill="#824207"/>
+<text x="821.0" y="159" text-anchor="end">97.3%</text>
+<rect x="605.0" y="189" width="143.0" height="12" fill="#dce4ee"/>
+<rect x="605.0" y="189" width="104.87" height="12" fill="#824207"/>
+<text x="821.0" y="201" text-anchor="end">73.3%</text>
+<rect x="605.0" y="231" width="143.0" height="12" fill="#dce4ee"/>
+<rect x="605.0" y="231" width="102.01" height="12" fill="#824207"/>
+<text x="821.0" y="243" text-anchor="end">71.3%</text>
+</g></svg>

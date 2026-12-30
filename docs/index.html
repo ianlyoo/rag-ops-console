@@ -1,114 +1,67 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>rag-ops-console — Sandbox console for watching retrieval quality in a RAG app, the online half of llm-eval-pipeline: Chroma, a 5-node LangGraph flow, RAGAS-style metrics and a Google Sheets feedback loop.</title>
-<meta name="description" content="Sandbox console for watching retrieval quality in a RAG app, the online half of llm-eval-pipeline: Chroma, a 5-node LangGraph flow, RAGAS-style metrics and a Google Sheets feedback loop.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What can a second search recover? · rag-ops-console</title>
+<meta name="description" content="LangGraph on SQuAD 2.0 and HotpotQA. On two-hop questions, a second search raised F1 from 26.3% with grading alone to 40.1%. Reranking performed best at 50.8%, up from 42.7% with dense retrieval. The comparison covers 750 questions and 3,750 runs.">
 <link rel="canonical" href="https://ianlyoo.github.io/rag-ops-console/">
-<meta property="og:type" content="website">
-<meta property="og:title" content="rag-ops-console — Sandbox console for watching retrieval quality in a RAG app, the online half of llm-eval-pipeline: Chroma, a 5-node LangGraph flow, RAGAS-style metrics and a Google Sheets feedback loop.">
-<meta property="og:description" content="Sandbox console for watching retrieval quality in a RAG app, the online half of llm-eval-pipeline: Chroma, a 5-node LangGraph flow, RAGAS-style metrics and a Google Sheets feedback loop.">
+<meta property="og:title" content="What can a second search recover?">
+<meta property="og:description" content="On two-hop questions, a second search raised F1 from 26.3% with grading alone to 40.1%. Reranking performed best at 50.8%, up from 42.7% with dense retrieval. The comparison covers 750 questions and 3,750 runs.">
+<meta property="og:type" content="article">
 <meta property="og:url" content="https://ianlyoo.github.io/rag-ops-console/">
 <meta property="og:image" content="https://ianlyoo.github.io/rag-ops-console/assets/social-preview.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
-<meta property="og:image:type" content="image/png">
-<meta property="og:site_name" content="rag-ops-console">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="rag-ops-console — Sandbox console for watching retrieval quality in a RAG app, the online half of llm-eval-pipeline: Chroma, a 5-node LangGraph flow, RAGAS-style metrics and a Google Sheets feedback loop.">
-<meta name="twitter:description" content="Sandbox console for watching retrieval quality in a RAG app, the online half of llm-eval-pipeline: Chroma, a 5-node LangGraph flow, RAGAS-style metrics and a Google Sheets feedback loop.">
-<meta name="twitter:image" content="https://ianlyoo.github.io/rag-ops-console/assets/social-preview.png">
-<meta name="twitter:url" content="https://ianlyoo.github.io/rag-ops-console/">
-<meta name="author" content="ianlyoo">
-<meta name="robots" content="index, follow">
-<link rel="stylesheet" href="./styles.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"rag-ops-console","description":"Sandbox console for watching retrieval quality in a RAG app, the online half of llm-eval-pipeline: Chroma, a 5-node LangGraph flow, RAGAS-style metrics and a Google Sheets feedback loop.","version":"0.1.0","codeRepository":"https://github.com/ianlyoo/rag-ops-console","url":"https://ianlyoo.github.io/rag-ops-console/","programmingLanguage":"Python","license":"https://spdx.org/licenses/MIT","keywords":["google-sheets","langgraph","llm-judge","rag","ragas","vectordb","chroma","developer-tools","feedback-loop","observability","typescript","rag-ops"],"author":{"@type":"Person","name":"ianlyoo"}}</script>
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<a class="skip-link" href="#main">Skip to content</a>
-<header role="banner">
-<div class="container">
-<h1>rag-ops-console</h1>
-<p class="tagline">Sandbox console for watching retrieval quality in a RAG app, the online half of llm-eval-pipeline: Chroma, a 5-node LangGraph flow, RAGAS-style metrics and a Google Sheets feedback loop.</p>
-<nav aria-label="Primary">
-<ul>
-<li><a href="https://github.com/ianlyoo/rag-ops-console">GitHub Repository</a></li>
-<li><a href="https://github.com/ianlyoo/rag-ops-console/blob/main/README.md">README</a></li>
-<li><a href="https://github.com/ianlyoo/rag-ops-console/issues">Issues</a></li>
-<li><a href="https://ianlyoo.github.io/rag-ops-console/">Pages</a></li>
-</ul>
-</nav>
-<nav aria-label="Language">
-<ul>
-<li><a href="https://github.com/ianlyoo/rag-ops-console/blob/main/README.md" lang="en">English</a> | <a href="https://github.com/ianlyoo/rag-ops-console/blob/main/README.md" lang="ko">한국어</a></li>
-</ul>
-</nav>
-</div>
-</header>
+<a class="skip" href="#main">Skip to results</a>
+<header><nav><a href="https://github.com/ianlyoo/rag-ops-console">rag-ops-console</a><a href="https://github.com/ianlyoo/rag-ops-console/releases/tag/v0.2.0">v0.2.0</a>
+<a href="https://github.com/ianlyoo/rag-ops-console/blob/v0.2.0/README.ko.md" lang="ko">한국어</a></nav></header>
 <main id="main">
-<div class="container">
-<section aria-labelledby="overview-heading">
-<h2 id="overview-heading">Overview</h2>
-<p>Online RAG operations console — Chroma VectorDB retrieval, LangGraph orchestration (retrieve → grade → rewrite → generate → human review), Deterministic RAG metrics + optional LLM-backed RAGAS evaluation, and customer feedback → Google Sheets monitoring, run in a sandbox.</p>
-<ul>
-<li>Python 3.11, Chroma persistent, LangGraph conditional routing</li>
-<li>Deterministic metrics by default; <code>ragas.evaluate()</code> when credentials present</li>
-<li>Feedback classification and Top-5 curated questions via <code>gspread</code></li>
-</ul>
-<p><a href="https://github.com/ianlyoo/rag-ops-console/blob/main/README.md">README</a> — <a href="https://github.com/ianlyoo/rag-ops-console/blob/main/docs/evaluation_failure_analysis.md">Failure Analysis</a> — <a href="https://github.com/ianlyoo/rag-ops-console/blob/main/docs/limits.md">Limits</a> — <a href="https://github.com/ianlyoo/rag-ops-console/blob/main/docs/reproducibility.md">Reproducibility</a></p>
-</section>
-<section aria-labelledby="install-heading">
-<h2 id="install-heading">Install</h2>
-<pre><code>git clone https://github.com/ianlyoo/rag-ops-console.git
-cd rag-ops-console
-python -m venv .venv
-# Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-pytest -q
-ruff check .</code></pre>
-<pre><code>python -c "from rag.vector_store import ingest; print(ingest(reset=False))"
-python -m graph.run --query "환불 정책" --log out/ops_rag.log
-python -m eval.ragas_eval --output out/ragas_result.json</code></pre>
-</section>
-<section aria-labelledby="benchmark-heading">
-<h2 id="benchmark-heading">Evaluation — Deterministic RAG metrics</h2>
-<p>Committed Deterministic metrics (not LLM-backed RAGAS): <code>0.42 / 0.627 / 0.9953</code> (context precision / recall / faithfulness) from <code>out/ragas_result.json</code> (50 samples, token overlap, no <code>answer_relevancy</code>).</p>
-<div class="limitations" role="note" aria-label="Limitations">
-<p><strong>Limitations adjacent to benchmark:</strong> Token-overlap proxy (no LLM evaluator); 50-sample offline run; optional LLM-backed RAGAS via <code>ragas.evaluate()</code> requires credentials and is not committed here; retrieval faithfulness alone can be 1.0 on wrong document — pipeline tracks relevance separately (see <code>docs/evaluation_failure_analysis.md</code>).</p>
-</div>
-</section>
-<section aria-labelledby="pipeline-heading">
-<h2 id="pipeline-heading">Pipeline — VectorDB → LangGraph → RAGAS → Sheets</h2>
-<ul>
-<li><strong>VectorDB</strong> <code>rag/vector_store.py</code> — Chroma persistent embedding and rerank</li>
-<li><strong>LangGraph</strong> <code>graph/nodes.py</code> — retrieve → grade → rewrite → generate → human review gate</li>
-<li><strong>Evaluation</strong> <code>eval/ragas_eval.py</code> — deterministic metrics + optional <code>ragas.evaluate()</code></li>
-<li><strong>Feedback</strong> <code>monitor/feedback_classifier.py</code> — positive/negative/bug/improvement + root-cause</li>
-<li><strong>Ops</strong> <code>monitor/feedback_to_sheet.py</code> — Sheets load + Top-5 question curation</li>
-</ul>
-</section>
-<section aria-labelledby="links-heading">
-<h2 id="links-heading">Project links</h2>
-<ul>
-<li><a href="https://github.com/ianlyoo/rag-ops-console">Repository: https://github.com/ianlyoo/rag-ops-console</a></li>
-<li><a href="https://github.com/ianlyoo/rag-ops-console/issues">Issues</a></li>
-<li><a href="https://ianlyoo.github.io/rag-ops-console/">Pages canonical: https://ianlyoo.github.io/rag-ops-console/</a></li>
-<li><a href="https://github.com/ianlyoo/rag-ops-console/blob/main/docs/report.html">Report HTML</a></li>
-<li><a href="https://github.com/ianlyoo/rag-ops-console/blob/main/LICENSE">License: MIT</a></li>
-<li><a href="https://github.com/ianlyoo/rag-ops-console/blob/main/README.md">README</a></li>
-</ul>
-</section>
-<section aria-labelledby="license-heading">
-<h2 id="license-heading">License and ownership</h2>
-<p>Owner: <a href="https://github.com/ianlyoo">ianlyoo</a> — License: <a href="https://spdx.org/licenses/MIT">MIT</a> — Version: 0.1.0 — Language: Python</p>
-</section>
-</div>
+<h1>What can a second search recover?</h1>
+<p class="intro">LangGraph on SQuAD 2.0 and HotpotQA. On two-hop questions, a second search raised F1 from 26.3% with grading alone to 40.1%. Reranking performed best at 50.8%, up from 42.7% with dense retrieval. The comparison covers 750 questions and 3,750 runs.</p>
+<nav class="links"><a href="https://github.com/ianlyoo/rag-ops-console/blob/v0.2.0/docs/reproducibility.md">Reproduce</a><a href="https://github.com/ianlyoo/llm-eval-pipeline/blob/v0.2.0/results/run.jsonl">Run log</a><a href="https://github.com/ianlyoo/llm-eval-pipeline/blob/v0.2.0/results/summary.json">Summary JSON</a><a href="https://ianlyoo.github.io/llm-eval-pipeline/">llm-eval-pipeline</a></nav>
+<figure><picture><source media="(max-width: 600px)" srcset="quality-mobile.svg"><img src="quality.svg" width="860" height="272" alt="Recall, F1 and abstention for each system, tabulated below."></picture></figure>
+<p class="caption">All models ran locally. Qwen3.5-4B Q4_K_M graded retrieval, rewrote queries and answered questions. The pipeline used all-MiniLM-L6-v2 for embeddings, ms-marco-MiniLM-L6-v2 for reranking and Gemma 3 4B IT for judging answer support.</p>
+<section><h2>Are Roger Waters and Tom Johnston both musicians?</h2>
+<p>In this HotpotQA example, the second search found the musician’s biography.</p>
+<ol>
+<li>First search found <strong>Roger Waters and Tom Johnston</strong>. The grader returned NO.</li>
+<li>The graph searched again for “Roger Waters and Tom Johnston musicians”.</li>
+<li>Second search found <strong>Roger Waters and Tom Johnston (musician)</strong>. The grader returned YES.</li>
+<li>The answer “yes” matched the reference “yes”.</li>
+</ol>
+<p class="caption">Inspect all five paths in the trace viewer with <code>--id 5adc0d2955429947ff1738e6</code>.</p></section>
+<section><h2>Five paths through the same questions</h2>
+<p>Dense (baseline) retrieves two passages. Grade checks whether they suffice. Rewrite tries a second search after a failed check. Hybrid combines BM25 and dense ranks. Rerank applies a cross-encoder to the top five dense hits.</p>
+<p>From Dense to Grade to Rewrite, correct abstention rose from 72.0% to 97.3% and stayed at 97.3%. Wrong abstentions went 69 → 255 → 223. Rewriting recovered some of the lost answer F1 (73.7% → 39.7% → 45.8%).</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Retrieval and answer quality"><table><thead><tr><th scope="col">System</th><th scope="col">Recall@2</th><th scope="col">MRR@2</th><th scope="col">EM</th><th scope="col">F1</th><th scope="col">Abstention</th><th scope="col">Faithfulness</th></tr></thead><tbody><tr><th scope="row">Dense</th><td>86.1%</td><td>93.2%</td><td>66.2%</td><td>73.7%</td><td>72.0%</td><td>86.9%</td></tr><tr><th scope="row">Grade</th><td>86.1%</td><td>93.2%</td><td>35.6%</td><td>39.7%</td><td>97.3%</td><td>96.1%</td></tr><tr><th scope="row">Rewrite</th><td>88.9%</td><td>92.7%</td><td>40.9%</td><td>45.8%</td><td>97.3%</td><td>95.7%</td></tr><tr><th scope="row">Hybrid</th><td>88.1%</td><td>94.8%</td><td>67.6%</td><td>75.7%</td><td>73.3%</td><td>87.1%</td></tr><tr><th scope="row">Rerank</th><td>88.8%</td><td>96.6%</td><td>67.6%</td><td>76.2%</td><td>71.3%</td><td>85.3%</td></tr></tbody></table></div>
+<p class="caption">150 questions per mode. Recall, MRR, EM and F1 use 450 answerable cases. Abstention uses 300 negatives. Faithfulness is the share of attempted answers the judge supported. <a href="https://github.com/ianlyoo/llm-eval-pipeline/blob/v0.2.0/docs/reproducibility.md#judge-validation">Judge validation</a></p></section>
+<section><h2>Answer quality by question type</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Mode breakdown"><table><thead><tr><th scope="col">System</th><th scope="col">Single F1</th><th scope="col">Two-hop F1</th><th scope="col">Distractors F1</th><th scope="col">Unanswerable</th><th scope="col">Off-topic</th></tr></thead><tbody><tr><th scope="row">Dense</th><td>90.1%</td><td>42.7%</td><td>88.2%</td><td>44.0%</td><td>100.0%</td></tr><tr><th scope="row">Grade</th><td>38.9%</td><td>26.3%</td><td>53.8%</td><td>94.7%</td><td>100.0%</td></tr><tr><th scope="row">Rewrite</th><td>42.2%</td><td>40.1%</td><td>55.1%</td><td>94.7%</td><td>100.0%</td></tr><tr><th scope="row">Hybrid</th><td>90.5%</td><td>47.6%</td><td>89.0%</td><td>46.7%</td><td>100.0%</td></tr><tr><th scope="row">Rerank</th><td>88.7%</td><td>50.8%</td><td>89.1%</td><td>42.7%</td><td>100.0%</td></tr></tbody></table></div>
+<p class="caption">The first three columns report token F1. The last two show correct abstention on impossible and out-of-domain questions.</p></section>
+<section><h2>Evidence and answer support</h2>
+<p>Grading reduced the share of rejected answers when retrieval found all the evidence, but it also answered fewer questions. Among answers with all gold passages, the judge rejected 19/338 answers for Dense, 7/187 for Grade and 9/215 for Rewrite. With no gold passage retrieved, it still supported 2/6 Dense answers. <a href="https://github.com/ianlyoo/llm-eval-pipeline/blob/v0.2.0/docs/reproducibility.md#inspect-a-disagreement">Inspect the California and airport cases</a></p>
+<div class="scroll" tabindex="0" role="region" aria-label="Judge support by gold passage coverage"><table><thead><tr><th scope="col">System</th><th scope="col">Answered</th><th scope="col">No gold · supported</th><th scope="col">Partial gold · supported</th><th scope="col">All gold · rejected</th></tr></thead><tbody><tr><th scope="row">Dense</th><td>381</td><td>2/6</td><td>24/37</td><td>19/338</td></tr><tr><th scope="row">Grade</th><td>195</td><td>—</td><td>7/8</td><td>7/187</td></tr><tr><th scope="row">Rewrite</th><td>227</td><td>—</td><td>11/12</td><td>9/215</td></tr><tr><th scope="row">Hybrid</th><td>394</td><td>4/8</td><td>22/37</td><td>23/349</td></tr><tr><th scope="row">Rerank</th><td>398</td><td>2/6</td><td>20/38</td><td>27/354</td></tr></tbody></table></div>
+<p class="caption">Each fraction counts the named verdict among answers with that level of gold coverage. Only answerable questions are included. A dash means no answers in that group.</p></section>
+<section><h2>Which answers changed?</h2>
+<p>A gain means an incorrect result became an exact match or a correct abstention. A loss is the reverse. Both are relative to Dense.</p>
+<figure><picture><source media="(max-width: 600px)" srcset="paired-mobile.svg"><img src="paired.svg" width="860" height="272" alt="Gains and losses against Dense, tabulated below."></picture></figure>
+<div class="scroll" tabindex="0" role="region" aria-label="Paired outcomes"><table><thead><tr><th scope="col">System</th><th scope="col">Gains</th><th scope="col">Losses</th><th scope="col">Net</th><th scope="col">Rewrites</th></tr></thead><tbody><tr><th scope="row">Dense</th><td>0</td><td>0</td><td>+0</td><td>0</td></tr><tr><th scope="row">Grade</th><td>76</td><td>138</td><td>-62</td><td>0</td></tr><tr><th scope="row">Rewrite</th><td>90</td><td>128</td><td>-38</td><td>547</td></tr><tr><th scope="row">Hybrid</th><td>27</td><td>17</td><td>+10</td><td>0</td></tr><tr><th scope="row">Rerank</th><td>26</td><td>22</td><td>+4</td><td>0</td></tr></tbody></table></div></section>
+<section><h2>Where each run ended</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Mutually exclusive outcomes"><table><thead><tr><th scope="col">Outcome</th><th scope="col">Dense</th><th scope="col">Grade</th><th scope="col">Rewrite</th><th scope="col">Hybrid</th><th scope="col">Rerank</th></tr></thead><tbody><tr><th scope="row">Correct</th><td>514</td><td>452</td><td>476</td><td>524</td><td>518</td></tr><tr><th scope="row">Wrong abstention</th><td>69</td><td>255</td><td>223</td><td>56</td><td>52</td></tr><tr><th scope="row">False answer</th><td>84</td><td>8</td><td>8</td><td>80</td><td>86</td></tr><tr><th scope="row">Distractor</th><td>7</td><td>0</td><td>0</td><td>10</td><td>11</td></tr><tr><th scope="row">Retrieval miss</th><td>17</td><td>3</td><td>6</td><td>15</td><td>14</td></tr><tr><th scope="row">Unsupported</th><td>5</td><td>2</td><td>3</td><td>4</td><td>8</td></tr><tr><th scope="row">Other mismatch</th><td>54</td><td>30</td><td>34</td><td>61</td><td>61</td></tr></tbody></table></div>
+<p class="caption">Each question contributes once. A distractor is a wrong answer found verbatim only in non-gold passages. Retrieval miss includes partial retrieval. <a href="https://github.com/ianlyoo/rag-ops-console/blob/v0.2.0/docs/reproducibility.md#outcomes">Classification rules</a></p></section>
+<section><h2>Latency and inference</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Latency and inference per question"><table><thead><tr><th scope="col">System</th><th scope="col">Answered</th><th scope="col">Supported</th><th scope="col">p50 ms</th><th scope="col">p95 ms</th><th scope="col">LLM calls</th><th scope="col">Embeddings</th><th scope="col">Reranks</th></tr></thead><tbody><tr><th scope="row">Dense</th><td>465</td><td>404</td><td>407</td><td>683</td><td>1.00</td><td>1.00</td><td>0.00</td></tr><tr><th scope="row">Grade</th><td>203</td><td>195</td><td>401</td><td>948</td><td>1.27</td><td>1.00</td><td>0.00</td></tr><tr><th scope="row">Rewrite</th><td>235</td><td>225</td><td>1129</td><td>1849</td><td>2.77</td><td>1.73</td><td>0.00</td></tr><tr><th scope="row">Hybrid</th><td>474</td><td>413</td><td>411</td><td>704</td><td>1.00</td><td>1.00</td><td>0.00</td></tr><tr><th scope="row">Rerank</th><td>484</td><td>413</td><td>456</td><td>784</td><td>1.00</td><td>1.00</td><td>1.00</td></tr></tbody></table></div>
+<p class="caption">Measured on Apple M6, 32 GB, llama.cpp with Metal. Wall time includes online retrieval and graph execution. Calls, query embeddings and reranker batches are means per question. Indexing and post-run judging are separate.</p></section>
+<section><h2>Reproduce the comparison</h2>
+<p>With greedy decoding, every answer and final ranking matched across 3,750 pairs for seeds 42 and 43. F1 was identical for every configuration. <a href="https://github.com/ianlyoo/llm-eval-pipeline/blob/v0.2.0/results/seed-43.jsonl">Second run</a></p>
+<p>Replay the measured numbers from the raw logs in Python or run the graph and judge locally. <a href="https://github.com/ianlyoo/rag-ops-console/blob/v0.2.0/docs/reproducibility.md">Commands, model pins and scoring rules</a></p>
+<p class="caption">SQuAD 2.0 by Rajpurkar, Jia and Liang · HotpotQA by Yang et al. · Wikipedia contributors · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></section>
 </main>
-<footer role="contentinfo">
-<div class="container">
-<p>© 2026 ianlyoo — <a href="https://github.com/ianlyoo/rag-ops-console">rag-ops-console</a> — <a href="https://spdx.org/licenses/MIT">MIT</a> — <a href="https://ianlyoo.github.io/rag-ops-console/sitemap.xml">Sitemap</a> — <a href="https://github.com/ianlyoo/rag-ops-console/blob/main/README.md">README</a></p>
-</div>
-</footer>
+<footer><a href="https://github.com/ianlyoo/rag-ops-console">View on GitHub</a><a href="#main">Back to results</a></footer>
 </body>
 </html>

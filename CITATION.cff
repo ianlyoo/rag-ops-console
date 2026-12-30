@@ -1,26 +1,12 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 title: "rag-ops-console"
-version: 0.1.0
+version: 0.2.0
 license: MIT
-description: "Sandbox console for watching retrieval quality in a RAG app, the online half of llm-eval-pipeline: Chroma, a 5-node LangGraph flow, RAGAS-style metrics and a Google Sheets feedback loop."
-keywords:
-  - chroma
-  - developer-tools
-  - feedback-loop
-  - google-sheets
-  - langgraph
-  - llm-judge
-  - observability
-  - rag
-  - rag-ops
-  - ragas
-  - typescript
-  - vectordb
+abstract: "LangGraph RAG console with retrieval grading, query rewriting, hybrid search and cross-encoder reranking."
+keywords: ["rag", "langgraph", "hybrid-search", "reranking", "feedback-loop"]
 authors:
   - family-names: Lyoo
-    given-names: Ian
-    alias: ianlyoo
+    given-names: Youngin (Ian)
 repository-code: "https://github.com/ianlyoo/rag-ops-console"
 url: "https://ianlyoo.github.io/rag-ops-console/"
-homepage: "https://github.com/ianlyoo/rag-ops-console"
